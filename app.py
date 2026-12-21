@@ -133,7 +133,7 @@ if st.session_state.user_id is None:
     )
     _, col_auth, _ = st.columns([1, 1.3, 1])
     with col_auth:
-        tab_login, tab_signup = st.tabs(["Log In", "Sign Up"])
+        tab_login, tab_signup, tab_forgot = st.tabs(["Log In", "Sign Up", "Forgot Password"])
 
         with tab_login:
             with st.form("login_form"):
@@ -152,8 +152,12 @@ if st.session_state.user_id is None:
             with st.form("signup_form"):
                 s_user = st.text_input("Choose a Username")
                 s_pass = st.text_input("Choose a Password", type="password")
+                s_rec = st.text_input(
+                    "Recovery Code (secret word or PIN)",
+                    placeholder="Used if you forget your password",
+                )
                 if st.form_submit_button("Create Account", use_container_width=True):
-                    uid, err = db.create_user(s_user, s_pass)
+                    uid, err = db.create_user(s_user, s_pass, s_rec)
                     if err:
                         st.error(err)
                     else:
@@ -161,6 +165,18 @@ if st.session_state.user_id is None:
                         st.session_state.username = s_user.strip().lower()
                         st.success("Account created! Logging you in...")
                         st.rerun()
+
+        with tab_forgot:
+            with st.form("forgot_form"):
+                f_user = st.text_input("Your Username")
+                f_rec = st.text_input("Your Recovery Code")
+                f_new_pass = st.text_input("New Password", type="password")
+                if st.form_submit_button("Reset Password", use_container_width=True):
+                    ok, msg = db.reset_password_with_recovery(f_user, f_rec, f_new_pass)
+                    if ok:
+                        st.success(msg)
+                    else:
+                        st.error(msg)
     st.stop()
 
 user_id = st.session_state.user_id
