@@ -132,21 +132,26 @@ def render_home_page():
             color: #6B7280;
             margin-top: 12px;
         }
-        /* Mockup Dashboard Preview Card */
+        /* Mockup Dashboard Preview Card (Matches Screenshot 1) */
         .hf-preview-card {
-            max-width: 820px;
+            max-width: 880px;
             margin: 28px auto 0 auto;
             background: #FFFFFF;
             border: 1px solid #E5E7EB;
             border-radius: 14px;
-            box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+            box-shadow: 0 12px 32px rgba(0,0,0,0.06);
             overflow: hidden;
             text-align: left;
         }
+        .hf-window-bar {
+            background: #FFFFFF;
+            padding: 10px 16px;
+            border-bottom: 1px solid #F1F5F9;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
         .hf-window-dots {
-            background: #F9FAFB;
-            padding: 10px 14px;
-            border-bottom: 1px solid #E5E7EB;
             display: flex;
             gap: 6px;
         }
@@ -156,51 +161,132 @@ def render_home_page():
             border-radius: 50%;
             display: inline-block;
         }
+        .hf-url-pill {
+            flex: 1;
+            max-width: 340px;
+            height: 12px;
+            background: #F1F5F9;
+            border-radius: 6px;
+            margin: 0 auto;
+        }
+        .hf-preview-inner {
+            padding: 20px 24px 24px 24px;
+            background: #F8FAFC;
+        }
+        .hf-preview-title {
+            font-weight: 700;
+            font-size: 0.98rem;
+            color: #1E293B;
+            margin-bottom: 14px;
+        }
         .hf-preview-body {
             display: flex;
-            gap: 20px;
-            padding: 20px 24px;
+            gap: 16px;
+            align-items: stretch;
             flex-wrap: wrap;
         }
-        .hf-preview-table {
-            flex: 2;
-            min-width: 300px;
-            font-size: 0.82rem;
+        .hf-preview-table-wrap {
+            flex: 2.3;
+            min-width: 340px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 10px;
+            padding: 12px 18px;
         }
         .hf-preview-row {
             display: grid;
-            grid-template-columns: 1.8fr repeat(7, 26px) 1fr;
+            grid-template-columns: 1.75fr repeat(8, 28px) 1.15fr;
             align-items: center;
-            padding: 6px 0;
-            border-bottom: 1px solid #F3F4F6;
-            color: #374151;
+            padding: 7px 0;
+            border-bottom: 1px solid #F1F5F9;
+            font-size: 0.82rem;
+            color: #334155;
+        }
+        .hf-preview-row.header {
+            color: #64748B;
+            font-size: 0.72rem;
+            font-weight: 500;
+            padding-top: 2px;
+            padding-bottom: 8px;
+        }
+        .hf-preview-row:last-child {
+            border-bottom: none;
+            padding-bottom: 2px;
         }
         .hf-chk {
-            width: 18px;
-            height: 18px;
+            width: 19px;
+            height: 19px;
             border-radius: 4px;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             font-size: 11px;
-            font-weight: bold;
+            font-weight: 700;
             color: #FFFFFF;
+            margin: 0 auto;
         }
         .hf-chk-g { background: #10B981; }
         .hf-chk-b { background: #60A5FA; }
         .hf-chk-e { background: #E5E7EB; }
+        .hf-streak-orange {
+            text-align: right;
+            color: #D97706;
+            font-weight: 600;
+            font-size: 0.76rem;
+        }
+        .hf-goal-gray {
+            text-align: right;
+            color: #64748B;
+            font-size: 0.76rem;
+        }
         .hf-preview-stats {
-            flex: 0.9;
-            min-width: 170px;
+            flex: 0.85;
+            min-width: 175px;
             display: flex;
             flex-direction: column;
             gap: 12px;
         }
         .hf-stat-box {
-            border: 1px solid #E5E7EB;
+            flex: 1;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
             border-radius: 10px;
-            padding: 12px;
+            padding: 12px 14px;
             text-align: center;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+        .hf-stat-label {
+            font-size: 0.78rem;
+            color: #334155;
+            font-weight: 600;
+            margin-bottom: 6px;
+        }
+        .hf-bar-col {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+        }
+        .hf-bar-track {
+            width: 10px;
+            height: 44px;
+            background: #E5E7EB;
+            border-radius: 3px;
+            display: flex;
+            align-items: flex-end;
+            overflow: hidden;
+        }
+        .hf-bar-fill {
+            width: 100%;
+            background: #10B981;
+            border-radius: 3px;
+        }
+        .hf-bar-day {
+            font-size: 0.65rem;
+            color: #64748B;
+            font-weight: 500;
         }
         /* Cards with equal min-height */
         .hf-card {
@@ -292,51 +378,125 @@ def render_home_page():
     <div style="text-align:center; background:#FAF9F5; padding: 0 5% 44px 5%;">
         <div class="hf-meta">⚡ Passwordless email OTP login &nbsp;•&nbsp; 30-day persistent session &nbsp;•&nbsp; Mobile &amp; desktop friendly</div>
         <div class="hf-preview-card">
-            <div class="hf-window-dots">
-                <span class="hf-dot" style="background:#F87171;"></span>
-                <span class="hf-dot" style="background:#FBBF24;"></span>
-                <span class="hf-dot" style="background:#34D399;"></span>
-            </div>
-            <div class="hf-preview-body">
-                <div class="hf-preview-table">
-                    <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px; color:#111827;">My Daily Routines • 2026</div>
-                    <div class="hf-preview-row" style="color:#9CA3AF; font-size:0.75rem; font-weight:600;">
-                        <div>Habit</div><div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div><div style="text-align:right;">Streak</div>
-                    </div>
-                    <div class="hf-preview-row">
-                        <div>Morning Walk (30m)</div>
-                        <span class="hf-chk hf-chk-e"></span><span class="hf-chk hf-chk-b">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span>
-                        <div style="text-align:right; color:#EA580C; font-weight:600; font-size:0.75rem;">18 Days 🔥</div>
-                    </div>
-                    <div class="hf-preview-row">
-                        <div>Drink 2L Water</div>
-                        <span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span>
-                        <div style="text-align:right; color:#6B7280; font-size:0.75rem;">Goal: 25</div>
-                    </div>
-                    <div class="hf-preview-row">
-                        <div>Read 20 Pages</div>
-                        <span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-b">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span><span class="hf-chk hf-chk-e"></span>
-                        <div style="text-align:right; color:#6B7280; font-size:0.75rem;">Goal: 20</div>
-                    </div>
-                    <div class="hf-preview-row" style="border-bottom:none;">
-                        <div>Study Python / ML</div>
-                        <span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span><span class="hf-chk hf-chk-e"></span>
-                        <div style="text-align:right; color:#6B7280; font-size:0.75rem;">Goal: 22</div>
-                    </div>
+            <div class="hf-window-bar">
+                <div class="hf-window-dots">
+                    <span class="hf-dot" style="background:#F87171;"></span>
+                    <span class="hf-dot" style="background:#FBBF24;"></span>
+                    <span class="hf-dot" style="background:#34D399;"></span>
                 </div>
-                <div class="hf-preview-stats">
-                    <div class="hf-stat-box">
-                        <div style="font-size:0.75rem; color:#6B7280; font-weight:600;">Completion Rate</div>
-                        <div style="font-size:1.8rem; font-weight:800; color:#059669; margin-top:4px;">84%</div>
+                <div class="hf-url-pill"></div>
+                <div style="width:42px;"></div>
+            </div>
+            <div class="hf-preview-inner">
+                <div class="hf-preview-title">My Daily Routines • September 2026</div>
+                <div class="hf-preview-body">
+                    <div class="hf-preview-table-wrap">
+                        <div class="hf-preview-row header">
+                            <div></div>
+                            <div style="text-align:center;">Sun</div>
+                            <div style="text-align:center;">Mon</div>
+                            <div style="text-align:center;">Tue</div>
+                            <div style="text-align:center;">Wed</div>
+                            <div style="text-align:center;">Thu</div>
+                            <div style="text-align:center;">Fri</div>
+                            <div style="text-align:center;">Sat</div>
+                            <div style="text-align:center;">Sun</div>
+                            <div></div>
+                        </div>
+                        <div class="hf-preview-row">
+                            <div>Morning Walk (30m)</div>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <div class="hf-streak-orange">18 Day Streak 🔥</div>
+                        </div>
+                        <div class="hf-preview-row">
+                            <div>Drink 2L Water</div>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <div class="hf-goal-gray">Goal: 20 days</div>
+                        </div>
+                        <div class="hf-preview-row">
+                            <div>Read 20 Pages</div>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <div class="hf-goal-gray">Goal: 20 days</div>
+                        </div>
+                        <div class="hf-preview-row">
+                            <div>Study Python</div>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <div class="hf-goal-gray">Goal: 20 days</div>
+                        </div>
+                        <div class="hf-preview-row">
+                            <div>Workout &amp; Yoga</div>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-g">✓</span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <div class="hf-streak-orange">18 Day Streak 🔥</div>
+                        </div>
+                        <div class="hf-preview-row">
+                            <div>Meditation</div>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <span class="hf-chk hf-chk-b">✓</span>
+                            <span class="hf-chk hf-chk-e"></span>
+                            <div class="hf-goal-gray">Goal: 20 days</div>
+                        </div>
                     </div>
-                    <div class="hf-stat-box">
-                        <div style="font-size:0.75rem; color:#6B7280; font-weight:600;">Weekly Trend</div>
-                        <div style="display:flex; justify-content:center; align-items:flex-end; gap:5px; height:40px; margin-top:6px;">
-                            <div style="width:10px; height:22px; background:#10B981; border-radius:2px;"></div>
-                            <div style="width:10px; height:32px; background:#10B981; border-radius:2px;"></div>
-                            <div style="width:10px; height:26px; background:#10B981; border-radius:2px;"></div>
-                            <div style="width:10px; height:38px; background:#059669; border-radius:2px;"></div>
-                            <div style="width:10px; height:30px; background:#10B981; border-radius:2px;"></div>
+                    <div class="hf-preview-stats">
+                        <div class="hf-stat-box">
+                            <div class="hf-stat-label">Completion Rate</div>
+                            <svg width="110" height="62" viewBox="0 0 110 62" style="margin:0 auto;">
+                                <path d="M 13 54 A 42 42 0 0 1 97 54" fill="none" stroke="#E5E7EB" stroke-width="9" stroke-linecap="round"/>
+                                <path d="M 13 54 A 42 42 0 0 1 88 26" fill="none" stroke="#10B981" stroke-width="9" stroke-linecap="round"/>
+                                <text x="55" y="46" text-anchor="middle" font-size="16" font-weight="800" fill="#1E293B">84%</text>
+                                <text x="55" y="58" text-anchor="middle" font-size="8.5" fill="#64748B">Completed</text>
+                            </svg>
+                        </div>
+                        <div class="hf-stat-box">
+                            <div class="hf-stat-label">Weekly Usage</div>
+                            <div style="display:flex; justify-content:space-between; padding:4px 4px 0 4px;">
+                                <div class="hf-bar-col"><div class="hf-bar-track"><div class="hf-bar-fill" style="height:68%;"></div></div><span class="hf-bar-day">M</span></div>
+                                <div class="hf-bar-col"><div class="hf-bar-track"><div class="hf-bar-fill" style="height:40%;"></div></div><span class="hf-bar-day">T</span></div>
+                                <div class="hf-bar-col"><div class="hf-bar-track"><div class="hf-bar-fill" style="height:90%;"></div></div><span class="hf-bar-day">W</span></div>
+                                <div class="hf-bar-col"><div class="hf-bar-track"><div class="hf-bar-fill" style="height:48%;"></div></div><span class="hf-bar-day">T</span></div>
+                                <div class="hf-bar-col"><div class="hf-bar-track"><div class="hf-bar-fill" style="height:78%;"></div></div><span class="hf-bar-day">F</span></div>
+                                <div class="hf-bar-col"><div class="hf-bar-track"><div class="hf-bar-fill" style="height:60%;"></div></div><span class="hf-bar-day">S</span></div>
+                                <div class="hf-bar-col"><div class="hf-bar-track"><div class="hf-bar-fill" style="height:42%;"></div></div><span class="hf-bar-day">Su</span></div>
+                            </div>
                         </div>
                     </div>
                 </div>
