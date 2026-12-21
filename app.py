@@ -4,6 +4,7 @@ import time
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
+import extra_streamlit_components as stx
 import database as db
 
 # ---------------------------------------------------------
@@ -115,8 +116,10 @@ st.markdown(
 db.init_db()
 
 # ---------------------------------------------------------
-# Passwordless Gmail Login + 6-Digit OTP + Persistent Session
+# Passwordless Gmail Login + 6-Digit OTP + Persistent Cookie
 # ---------------------------------------------------------
+cookie_manager = stx.CookieManager(key="habit_cookies")
+
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.username = None
@@ -125,13 +128,15 @@ if "pending_otp" not in st.session_state:
     st.session_state.pending_email = None
     st.session_state.otp_time = 0
 
-if st.session_state.user_id is None and "token" in st.query_params:
-    saved_user = db.get_user_by_token(st.query_params["token"])
+# Auto-login from browser cookie if present
+cookie_token = cookie_manager.get(cookie="habit_auth_token")
+if st.session_state.user_id is None and cookie_token:
+    saved_user = db.get_user_by_token(cookie_token)
     if saved_user:
         st.session_state.user_id = saved_user["id"]
         st.session_state.username = saved_user["username"]
     else:
-        st.query_params.clear()
+        cookie_manager.delete("habit_auth_token")
 
 if st.session_state.user_id is None:
     st.markdown(
@@ -213,12 +218,14 @@ if st.session_state.user_id is None:
                     elif entered_otp.strip() == st.session_state.pending_otp:
                         uid = db.get_or_create_email_user(st.session_state.pending_email)
                         token = db.create_session_token(uid)
-                        st.query_params["token"] = token
+                        expires_at = datetime.datetime.now() + datetime.timedelta(days=30)
+                        cookie_manager.set("habit_auth_token", token, expires_at=expires_at)
                         st.session_state.user_id = uid
                         st.session_state.username = st.session_state.pending_email
                         st.session_state.pending_otp = None
                         st.session_state.pending_email = None
                         st.session_state.demo_otp_notice = None
+                        time.sleep(0.5)
                         st.rerun()
                     else:
                         st.error("Incorrect OTP. Please try again.")
@@ -232,11 +239,12 @@ user_id = st.session_state.user_id
 with st.sidebar:
     st.write(f"Signed in as: **{st.session_state.username}**")
     if st.button("Log Out", use_container_width=True):
-        if "token" in st.query_params:
-            db.delete_session_token(st.query_params["token"])
-            st.query_params.clear()
+        if cookie_token:
+            db.delete_session_token(cookie_token)
+            cookie_manager.delete("habit_auth_token")
         st.session_state.user_id = None
         st.session_state.username = None
+        time.sleep(0.3)
         st.rerun()
     st.divider()
     st.header("Manage Habits")
