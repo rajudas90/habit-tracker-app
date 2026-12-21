@@ -2,154 +2,402 @@ import streamlit as st
 
 
 def render_home_page():
-    # Smooth-scroll CSS & sticky nav styling
     st.markdown("""
     <style>
-    html {
-        scroll-behavior: smooth !important;
-    }
-    .sticky-nav {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        background-color: rgba(250, 250, 249, 0.95);
-        backdrop-filter: blur(8px);
-        z-index: 1000;
-        border-bottom: 1px solid #E7E5E4;
-        padding: 12px 40px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-    }
-    .nav-brand {
-        font-weight: 700;
-        font-size: 1.3rem;
-        color: #111827;
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        text-decoration: none !important;
-    }
-    .nav-links {
-        display: flex;
-        gap: 24px;
-    }
-    .nav-link {
-        color: #4B5563 !important;
-        text-decoration: none !important;
-        font-weight: 500;
-        font-size: 0.95rem;
-    }
-    .nav-link:hover {
-        color: #10B981 !important;
-    }
-    section[id] {
-        scroll-margin-top: 85px;
-        padding-top: 60px;
-        padding-bottom: 60px;
-    }
-    .card {
-        background-color: #FFFFFF;
-        border: 1px solid #E7E5E4;
-        border-radius: 12px;
-        padding: 24px;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
-        margin-bottom: 16px;
-    }
-    .step-badge {
-        background-color: #D1FAE5;
-        color: #065F46;
-        font-weight: bold;
-        border-radius: 50%;
-        width: 32px;
-        height: 32px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin-bottom: 12px;
-    }
+        html {
+            scroll-behavior: smooth !important;
+        }
+        /* Hide default Streamlit toolbar on the landing page for a clean website look */
+        header[data-testid="stHeader"] {
+            background: transparent;
+            height: 0px;
+        }
+        .block-container {
+            padding-top: 0rem !important;
+            padding-bottom: 2rem !important;
+            padding-left: 0rem !important;
+            padding-right: 0rem !important;
+            max-width: 100% !important;
+        }
+        /* Override Streamlit primary button color to Emerald Green (#059669) */
+        div.stButton > button[kind="primary"] {
+            background-color: #059669 !important;
+            border-color: #059669 !important;
+            color: #FFFFFF !important;
+            font-weight: 600 !important;
+            border-radius: 8px !important;
+            padding: 0.45rem 1.25rem !important;
+        }
+        div.stButton > button[kind="primary"]:hover {
+            background-color: #047857 !important;
+            border-color: #047857 !important;
+        }
+        div.stButton > button[kind="secondary"] {
+            background-color: #FFFFFF !important;
+            border: 1px solid #D1D5DB !important;
+            color: #111827 !important;
+            font-weight: 600 !important;
+            border-radius: 8px !important;
+            padding: 0.45rem 1.25rem !important;
+        }
+        /* Top Nav */
+        .hf-nav-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 5%;
+            background: #FFFFFF;
+            border-bottom: 1px solid #E5E7EB;
+        }
+        .hf-brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #111827;
+            text-decoration: none !important;
+        }
+        .hf-logo-box {
+            width: 28px;
+            height: 28px;
+            background: #ECFDF5;
+            color: #059669;
+            border-radius: 6px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 15px;
+            font-weight: 800;
+        }
+        .hf-badge-tag {
+            font-size: 0.72rem;
+            font-weight: 500;
+            background: #F3F4F6;
+            color: #4B5563;
+            padding: 3px 8px;
+            border-radius: 999px;
+        }
+        .hf-nav-links {
+            display: flex;
+            gap: 28px;
+            align-items: center;
+        }
+        .hf-nav-links a {
+            color: #374151 !important;
+            text-decoration: none !important;
+            font-size: 0.92rem;
+            font-weight: 500;
+        }
+        .hf-nav-links a:hover {
+            color: #059669 !important;
+        }
+        /* Cream Hero Background */
+        .hf-hero-wrap {
+            background: linear-gradient(180deg, #FAF9F5 0%, #FAF9F5 82%, #FFFFFF 100%);
+            padding: 44px 5% 36px 5%;
+            text-align: center;
+        }
+        .hf-pill {
+            display: inline-block;
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            color: #374151;
+            font-size: 0.82rem;
+            font-weight: 500;
+            padding: 6px 14px;
+            border-radius: 999px;
+            margin-bottom: 18px;
+            box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        }
+        .hf-h1 {
+            font-size: 3.1rem;
+            font-weight: 800;
+            color: #111827;
+            letter-spacing: -0.02em;
+            margin: 0 0 14px 0;
+            line-height: 1.15;
+        }
+        .hf-sub {
+            font-size: 1.1rem;
+            color: #4B5563;
+            max-width: 650px;
+            margin: 0 auto 24px auto;
+            line-height: 1.55;
+        }
+        .hf-meta {
+            font-size: 0.82rem;
+            color: #6B7280;
+            margin-top: 12px;
+        }
+        /* Mockup Dashboard Preview Card */
+        .hf-preview-card {
+            max-width: 820px;
+            margin: 28px auto 0 auto;
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 14px;
+            box-shadow: 0 12px 30px rgba(0,0,0,0.06);
+            overflow: hidden;
+            text-align: left;
+        }
+        .hf-window-dots {
+            background: #F9FAFB;
+            padding: 10px 14px;
+            border-bottom: 1px solid #E5E7EB;
+            display: flex;
+            gap: 6px;
+        }
+        .hf-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .hf-preview-body {
+            display: flex;
+            gap: 20px;
+            padding: 20px 24px;
+            flex-wrap: wrap;
+        }
+        .hf-preview-table {
+            flex: 2;
+            min-width: 300px;
+            font-size: 0.82rem;
+        }
+        .hf-preview-row {
+            display: grid;
+            grid-template-columns: 1.8fr repeat(7, 26px) 1fr;
+            align-items: center;
+            padding: 6px 0;
+            border-bottom: 1px solid #F3F4F6;
+            color: #374151;
+        }
+        .hf-chk {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            font-weight: bold;
+            color: #FFFFFF;
+        }
+        .hf-chk-g { background: #10B981; }
+        .hf-chk-b { background: #60A5FA; }
+        .hf-chk-e { background: #E5E7EB; }
+        .hf-preview-stats {
+            flex: 0.9;
+            min-width: 170px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .hf-stat-box {
+            border: 1px solid #E5E7EB;
+            border-radius: 10px;
+            padding: 12px;
+            text-align: center;
+        }
+        /* Sections */
+        .hf-section {
+            max-width: 1100px;
+            margin: 0 auto;
+            padding: 50px 5%;
+            scroll-margin-top: 20px;
+        }
+        .hf-card {
+            background: #FFFFFF;
+            border: 1px solid #E5E7EB;
+            border-radius: 12px;
+            padding: 22px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.03);
+            height: 100%;
+        }
+        .hf-icon-box {
+            width: 38px;
+            height: 38px;
+            border-radius: 8px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            margin-bottom: 12px;
+        }
+        .hf-step-badge {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: #D1FAE5;
+            color: #065F46;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 12px;
+        }
     </style>
     """, unsafe_allow_html=True)
 
-    # Top Sticky Navbar
-    st.markdown("""
-    <div class="sticky-nav">
-        <a href="#" class="nav-brand">🟢 HabitFlow <span style="font-size: 0.8rem; font-weight: normal; background:#F3F4F6; padding: 2px 6px; border-radius: 4px; color:#6B7280;">Habit Tracker</span></a>
-        <div class="nav-links">
-            <a href="#features" class="nav-link">Features</a>
-            <a href="#how-it-works" class="nav-link">How It Works</a>
-            <a href="#analytics" class="nav-link">Analytics</a>
-            <a href="#faq" class="nav-link">FAQ</a>
+    # ---- Top Navbar (Brand + Anchor Links + Streamlit Login Button) ----
+    nav_left, nav_mid, nav_right = st.columns([2.2, 4.3, 1.2])
+    with nav_left:
+        st.markdown("""
+        <div style="padding: 14px 0 14px 24px;">
+            <a href="#" class="hf-brand">
+                <span class="hf-logo-box">✓</span>
+                HabitFlow
+                <span class="hf-badge-tag">Habit Tracker</span>
+            </a>
         </div>
-        <div style="width: 80px;"></div>
-    </div>
-    <div style="height: 70px;"></div>
-    """, unsafe_allow_html=True)
-
-    # Top Right Login Button
-    _, col_nav_right = st.columns([7, 1])
-    with col_nav_right:
-        if st.button("Log In", key="top_login_btn", type="primary"):
+        """, unsafe_allow_html=True)
+    with nav_mid:
+        st.markdown("""
+        <div style="padding: 18px 0; display:flex; justify-content:center;" class="hf-nav-links">
+            <a href="#features">Features</a>
+            <a href="#how-it-works">How It Works</a>
+            <a href="#analytics">Analytics</a>
+            <a href="#faq">FAQ</a>
+        </div>
+        """, unsafe_allow_html=True)
+    with nav_right:
+        st.markdown('<div style="padding-top: 10px; padding-right: 24px;">', unsafe_allow_html=True)
+        if st.button("Log In", key="top_login_btn", type="primary", use_container_width=True):
             st.session_state["show_login"] = True
             st.rerun()
+        st.markdown('</div>', unsafe_allow_html=True)
 
-    # Hero Section
-    st.markdown("<div style='text-align: center; margin-top: 40px;'>", unsafe_allow_html=True)
-    st.markdown("<span style='background-color: #D1FAE5; color: #065F46; padding: 6px 14px; border-radius: 9999px; font-weight: 500; font-size: 0.85rem;'>✨ New: Cloud-Synced with Supabase</span>", unsafe_allow_html=True)
-    st.markdown("<h1 style='font-size: 2.8rem; font-weight: 800; color: #111827; margin-top: 15px; margin-bottom: 15px;'>Build habits that actually stick.</h1>", unsafe_allow_html=True)
-    st.markdown("<p style='font-size: 1.15rem; color: #4B5563; max-width: 680px; margin: 0 auto 25px auto; line-height: 1.6;'>Track daily routines, hit monthly goals, and visualize your progress in one simple, cloud-synced dashboard. No complex spreadsheets required.</p>", unsafe_allow_html=True)
+    # ---- Hero Section ----
+    st.markdown("""
+    <div class="hf-hero-wrap">
+        <div class="hf-pill">✨ New: Cloud-Synced with Supabase</div>
+        <div class="hf-h1">Build habits that actually stick.</div>
+        <div class="hf-sub">
+            Track daily routines, hit monthly goals, and visualize your progress in one simple,
+            cloud-synced dashboard. No complex spreadsheets required.
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    col_hero_btn1, col_hero_btn2 = st.columns([1, 1])
-    with col_hero_btn1:
+    _, col_cta1, col_cta2, _ = st.columns([2.2, 1.5, 1.5, 2.2])
+    with col_cta1:
         if st.button("Get Started — Log In →", key="hero_cta", type="primary", use_container_width=True):
             st.session_state["show_login"] = True
             st.rerun()
-    with col_hero_btn2:
-        st.button("Watch Quick Tour ▷", key="tour_btn", use_container_width=True)
+    with col_cta2:
+        if st.button("See How It Works ↓", key="hero_how_btn", type="secondary", use_container_width=True):
+            st.markdown('<meta http-equiv="refresh" content="0; url=#how-it-works">', unsafe_allow_html=True)
 
-    st.markdown("<p style='font-size: 0.85rem; color: #6B7280; margin-top: 15px;'>⚡ Passwordless email OTP login • 30-day persistent session • Mobile & desktop friendly</p>", unsafe_allow_html=True)
-    st.markdown("</div>", unsafe_allow_html=True)
+    st.markdown("""
+    <div style="text-align:center; background:#FAF9F5; padding-bottom: 36px;">
+        <div class="hf-meta">⚡ Passwordless email OTP login &nbsp;•&nbsp; 30-day persistent session &nbsp;•&nbsp; Mobile &amp; desktop friendly</div>
+        <div class="hf-preview-card">
+            <div class="hf-window-dots">
+                <span class="hf-dot" style="background:#F87171;"></span>
+                <span class="hf-dot" style="background:#FBBF24;"></span>
+                <span class="hf-dot" style="background:#34D399;"></span>
+            </div>
+            <div class="hf-preview-body">
+                <div class="hf-preview-table">
+                    <div style="font-weight:700; font-size:0.95rem; margin-bottom:10px; color:#111827;">My Daily Routines • 2026</div>
+                    <div class="hf-preview-row" style="color:#9CA3AF; font-size:0.75rem; font-weight:600;">
+                        <div>Habit</div><div>S</div><div>M</div><div>T</div><div>W</div><div>T</div><div>F</div><div>S</div><div style="text-align:right;">Streak</div>
+                    </div>
+                    <div class="hf-preview-row">
+                        <div>Morning Walk (30m)</div>
+                        <span class="hf-chk hf-chk-e"></span><span class="hf-chk hf-chk-b">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span>
+                        <div style="text-align:right; color:#EA580C; font-weight:600; font-size:0.75rem;">18 Days 🔥</div>
+                    </div>
+                    <div class="hf-preview-row">
+                        <div>Drink 2L Water</div>
+                        <span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span>
+                        <div style="text-align:right; color:#6B7280; font-size:0.75rem;">Goal: 25</div>
+                    </div>
+                    <div class="hf-preview-row">
+                        <div>Read 20 Pages</div>
+                        <span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-b">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span><span class="hf-chk hf-chk-e"></span>
+                        <div style="text-align:right; color:#6B7280; font-size:0.75rem;">Goal: 20</div>
+                    </div>
+                    <div class="hf-preview-row" style="border-bottom:none;">
+                        <div>Study Python / ML</div>
+                        <span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-g">✓</span><span class="hf-chk hf-chk-e"></span><span class="hf-chk hf-chk-e"></span>
+                        <div style="text-align:right; color:#6B7280; font-size:0.75rem;">Goal: 22</div>
+                    </div>
+                </div>
+                <div class="hf-preview-stats">
+                    <div class="hf-stat-box">
+                        <div style="font-size:0.75rem; color:#6B7280; font-weight:600;">Completion Rate</div>
+                        <div style="font-size:1.8rem; font-weight:800; color:#059669; margin-top:4px;">84%</div>
+                    </div>
+                    <div class="hf-stat-box">
+                        <div style="font-size:0.75rem; color:#6B7280; font-weight:600;">Weekly Trend</div>
+                        <div style="display:flex; justify-content:center; align-items:flex-end; gap:5px; height:40px; margin-top:6px;">
+                            <div style="width:10px; height:22px; background:#10B981; border-radius:2px;"></div>
+                            <div style="width:10px; height:32px; background:#10B981; border-radius:2px;"></div>
+                            <div style="width:10px; height:26px; background:#10B981; border-radius:2px;"></div>
+                            <div style="width:10px; height:38px; background:#059669; border-radius:2px;"></div>
+                            <div style="width:10px; height:30px; background:#10B981; border-radius:2px;"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    """, unsafe_allow_html=True)
 
-    # Preview Image (replace path once you save a real screenshot)
-    # st.image("assets/dashboard-preview.png", caption="Interactive Habits Dashboard Preview", use_container_width=True)
-
-    st.markdown("<hr style='border-color: #E7E5E4; margin: 50px 0;'>", unsafe_allow_html=True)
-
-    # Features
-    st.markdown("<section id='features'>", unsafe_allow_html=True)
-    st.markdown("<h2 style='text-align: center; font-size: 2rem; font-weight: 700; margin-bottom: 30px;'>Core Features</h2>", unsafe_allow_html=True)
+    # ---- SECTION: Features ----
+    st.markdown('<div id="features" class="hf-section">', unsafe_allow_html=True)
+    st.markdown("<h2 style='text-align:center; font-size:2rem; font-weight:700; margin-bottom:26px;'>Core Features</h2>", unsafe_allow_html=True)
     c1, c2, c3 = st.columns(3)
     with c1:
-        st.markdown('<div class="card"><h3 style="margin-top:0; font-size:1.15rem;">✅ 1-Click Daily Check-Ins</h3><p style="color:#4B5563; font-size:0.9rem;">Check off routines instantly. Calendar grid updates in real time with streak counters.</p></div>', unsafe_allow_html=True)
+        st.markdown("""
+        <div class="hf-card">
+            <div class="hf-icon-box" style="background:#ECFDF5; color:#059669;">✓</div>
+            <h3 style="margin:0 0 8px 0; font-size:1.1rem; color:#111827;">1-Click Daily Check-Ins</h3>
+            <p style="margin:0; color:#4B5563; font-size:0.9rem; line-height:1.5;">Check off routines instantly. Calendar grid updates in real time with streak counters.</p>
+        </div>
+        """, unsafe_allow_html=True)
     with c2:
-        st.markdown('<div class="card"><h3 style="margin-top:0; font-size:1.15rem;">📈 Smart Monthly Analytics</h3><p style="color:#4B5563; font-size:0.9rem;">Track completion rates, active streaks, and monthly success matrices automatically.</p></div>', unsafe_allow_html=True)
+        st.markdown("""
+        <div class="hf-card">
+            <div class="hf-icon-box" style="background:#EFF6FF; color:#2563EB;">📈</div>
+            <h3 style="margin:0 0 8px 0; font-size:1.1rem; color:#111827;">Smart Monthly Analytics</h3>
+            <p style="margin:0; color:#4B5563; font-size:0.9rem; line-height:1.5;">Track completion rates, active streaks, and monthly success matrices automatically.</p>
+        </div>
+        """, unsafe_allow_html=True)
     with c3:
-        st.markdown('<div class="card"><h3 style="margin-top:0; font-size:1.15rem;">☁️ Secure Cloud Sync</h3><p style="color:#4B5563; font-size:0.9rem;">Powered by Supabase PostgreSQL. Your habits are safely saved and ready to export to CSV.</p></div>', unsafe_allow_html=True)
-    st.markdown("</section>", unsafe_allow_html=True)
+        st.markdown("""
+        <div class="hf-card">
+            <div class="hf-icon-box" style="background:#EEF2FF; color:#4F46E5;">☁️</div>
+            <h3 style="margin:0 0 8px 0; font-size:1.1rem; color:#111827;">Secure Cloud Sync</h3>
+            <p style="margin:0; color:#4B5563; font-size:0.9rem; line-height:1.5;">Powered by Supabase PostgreSQL. Your habits are safely saved and ready to export to CSV.</p>
+        </div>
+        """, unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    # How It Works
-    st.markdown("<section id='how-it-works'>", unsafe_allow_html=True)
-    st.markdown("<h2 style='text-align: center; font-size: 2rem; font-weight: 700; margin-bottom: 30px;'>How It Works — Simple in 3 Steps</h2>", unsafe_allow_html=True)
+    # ---- SECTION: How It Works ----
+    st.markdown('<div id="how-it-works" class="hf-section">', unsafe_allow_html=True)
+    st.markdown("<h2 style='text-align:center; font-size:2rem; font-weight:700; margin-bottom:26px;'>How It Works — Simple in 3 Steps</h2>", unsafe_allow_html=True)
     s1, s2, s3 = st.columns(3)
     with s1:
-        st.markdown('<div class="card"><div class="step-badge">1</div><h4 style="margin-top:0;">Log In via Email OTP</h4><p style="color:#4B5563; font-size:0.9rem;">Enter your Gmail, get a 6-digit code. No passwords to remember.</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="hf-card"><div class="hf-step-badge">1</div><h4 style="margin:0 0 6px 0; color:#111827;">Log In via Email OTP</h4><p style="margin:0; color:#4B5563; font-size:0.9rem;">Enter your Gmail and get a 6-digit code. No passwords to remember.</p></div>', unsafe_allow_html=True)
     with s2:
-        st.markdown('<div class="card"><div class="step-badge">2</div><h4 style="margin-top:0;">Set Habits & Goals</h4><p style="color:#4B5563; font-size:0.9rem;">Start with 10 pre-loaded habits or customize your own targets.</p></div>', unsafe_allow_html=True)
+        st.markdown('<div class="hf-card"><div class="hf-step-badge">2</div><h4 style="margin:0 0 6px 0; color:#111827;">Set Habits &amp; Goals</h4><p style="margin:0; color:#4B5563; font-size:0.9rem;">Start with 10 pre-loaded habits or customize your own targets.</p></div>', unsafe_allow_html=True)
     with s3:
-        st.markdown('<div class="card"><div class="step-badge">3</div><h4 style="margin-top:0;">Check Off & Build Momentum</h4><p style="color:#4B5563; font-size:0.9rem;">Mark daily progress and watch your consistency grow.</p></div>', unsafe_allow_html=True)
-    st.markdown("</section>", unsafe_allow_html=True)
+        st.markdown('<div class="hf-card"><div class="hf-step-badge">3</div><h4 style="margin:0 0 6px 0; color:#111827;">Check Off &amp; Build Momentum</h4><p style="margin:0; color:#4B5563; font-size:0.9rem;">Mark daily progress and watch your consistency grow.</p></div>', unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    # Analytics
-    st.markdown("<section id='analytics'>", unsafe_allow_html=True)
-    st.markdown("<h2 style='text-align: center; font-size: 2rem; font-weight: 700; margin-bottom: 30px;'>Progress & Analytics</h2>", unsafe_allow_html=True)
+    # ---- SECTION: Analytics ----
+    st.markdown('<div id="analytics" class="hf-section">', unsafe_allow_html=True)
+    st.markdown("<h2 style='text-align:center; font-size:2rem; font-weight:700; margin-bottom:26px;'>Progress &amp; Analytics</h2>", unsafe_allow_html=True)
     st.markdown("""
-    <div class="card" style="text-align: center; max-width: 800px; margin: 0 auto;">
-        <h3 style="margin-top:0;">Automatic Completion Metrics</h3>
-        <p style="color:#4B5563; font-size:0.95rem; margin-bottom: 20px;">Visual charts compute your monthly success rate, active streaks, and weekly frequency in real time.</p>
+    <div class="hf-card" style="text-align:center; max-width:800px; margin:0 auto;">
+        <h3 style="margin-top:0; color:#111827;">Automatic Completion Metrics</h3>
+        <p style="color:#4B5563; font-size:0.95rem; margin-bottom:20px;">Visual charts compute your monthly success rate, active streaks, and weekly frequency in real time.</p>
         <div style="display:flex; justify-content:space-around; gap:16px; flex-wrap:wrap;">
             <div style="background:#F0FDF4; padding:16px; border-radius:8px; min-width:180px;">
-                <span style="font-size:1.8rem; font-weight:bold; color:#15803D;">84%</span><br>
+                <span style="font-size:1.8rem; font-weight:bold; color:#059669;">84%</span><br>
                 <span style="color:#4B5563; font-size:0.85rem;">Monthly Score</span>
             </div>
             <div style="background:#EFF6FF; padding:16px; border-radius:8px; min-width:180px;">
@@ -163,11 +411,11 @@ def render_home_page():
         </div>
     </div>
     """, unsafe_allow_html=True)
-    st.markdown("</section>", unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    # FAQ
-    st.markdown("<section id='faq'>", unsafe_allow_html=True)
-    st.markdown("<h2 style='text-align: center; font-size: 2rem; font-weight: 700; margin-bottom: 30px;'>Frequently Asked Questions</h2>", unsafe_allow_html=True)
+    # ---- SECTION: FAQ ----
+    st.markdown('<div id="faq" class="hf-section" style="max-width:860px;">', unsafe_allow_html=True)
+    st.markdown("<h2 style='text-align:center; font-size:2rem; font-weight:700; margin-bottom:26px;'>Frequently Asked Questions</h2>", unsafe_allow_html=True)
     with st.expander("🔑 Do I need to create a password?"):
         st.write("No! We use secure, passwordless Gmail OTP authentication. Enter your email, check your inbox for a 6-digit code, and you are logged in instantly.")
     with st.expander("☁️ Will my data stay saved if I close the app?"):
@@ -176,14 +424,14 @@ def render_home_page():
         st.write("Yes! The interface is fully responsive on iOS and Android browsers.")
     with st.expander("📥 Can I back up or export my data?"):
         st.write("Yes. Use the built-in 'Download CSV' button in your dashboard to save your monthly history anytime.")
-    st.markdown("</section>", unsafe_allow_html=True)
+    st.markdown('</div>', unsafe_allow_html=True)
 
-    # Footer
-    st.markdown("<hr style='border-color: #E7E5E4; margin: 40px 0;'>", unsafe_allow_html=True)
-    st.markdown("<div style='text-align: center; padding-bottom: 40px;'><h3 style='font-size: 1.5rem; font-weight: 700;'>Ready to build better habits?</h3></div>", unsafe_allow_html=True)
-    _, col_f_btn, _ = st.columns([2, 2, 2])
+    # ---- Footer CTA ----
+    st.markdown("<hr style='border-color:#E5E7EB; margin:40px 0 30px 0;'>", unsafe_allow_html=True)
+    st.markdown("<div style='text-align:center;'><h3 style='font-size:1.5rem; font-weight:700; color:#111827;'>Ready to build better habits?</h3></div>", unsafe_allow_html=True)
+    _, col_f_btn, _ = st.columns([2.2, 1.6, 2.2])
     with col_f_btn:
         if st.button("Start Tracking Now — Log In", key="bottom_cta_btn", type="primary", use_container_width=True):
             st.session_state["show_login"] = True
             st.rerun()
-    st.markdown("<p style='text-align: center; font-size: 0.85rem; color: #6B7280; margin-top: 20px;'>© 2026 HabitFlow • Private Cloud App</p>", unsafe_allow_html=True)
+    st.markdown("<p style='text-align:center; font-size:0.85rem; color:#6B7280; margin-top:20px;'>© 2026 HabitFlow • Private Cloud App</p>", unsafe_allow_html=True)
