@@ -6,60 +6,125 @@ import smtplib
 import sqlite3
 from email.message import EmailMessage
 from pathlib import Path
+import streamlit as st
+
+try:
+    import psycopg2
+    import psycopg2.extras
+    HAS_PSYCOPG2 = True
+except ImportError:
+    HAS_PSYCOPG2 = False
 
 DB_PATH = Path(__file__).parent / "habits.db"
 
 
+def get_database_url():
+    try:
+        return st.secrets.get("DATABASE_URL")
+    except Exception:
+        return None
+
+
+def using_postgres() -> bool:
+    return bool(get_database_url() and HAS_PSYCOPG2)
+
+
 def get_connection():
+    if using_postgres():
+        conn = psycopg2.connect(get_database_url())
+        return conn
     conn = sqlite3.connect(DB_PATH, check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
 
 
+def _ph() -> str:
+    """Placeholder: %s for PostgreSQL, ? for SQLite."""
+    return "%s" if using_postgres() else "?"
+
+
+def _cur(conn):
+    if using_postgres():
+        return conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
+    return conn.cursor()
+
+
 def init_db():
     """Creates tables if they don't exist yet."""
     conn = get_connection()
-    cur = conn.cursor()
+    cur = _cur(conn)
 
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS users (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            username TEXT UNIQUE NOT NULL,
-            password_hash TEXT NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-        )
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS habits (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            user_id INTEGER NOT NULL,
-            name TEXT NOT NULL,
-            goal INTEGER NOT NULL DEFAULT 20,
-            UNIQUE(user_id, name),
-            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-        )
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS checkins (
-            id INTEGER PRIMARY KEY AUTOINCREMENT,
-            habit_id INTEGER NOT NULL,
-            check_date TEXT NOT NULL,
-            done INTEGER NOT NULL DEFAULT 0,
-            UNIQUE(habit_id, check_date),
-            FOREIGN KEY (habit_id) REFERENCES habits (id) ON DELETE CASCADE
-        )
-    """)
-
-    cur.execute("""
-        CREATE TABLE IF NOT EXISTS sessions (
-            token TEXT PRIMARY KEY,
-            user_id INTEGER NOT NULL,
-            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
-        )
-    """)
+    if using_postgres():
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id SERIAL PRIMARY KEY,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS habits (
+                id SERIAL PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                name TEXT NOT NULL,
+                goal INTEGER NOT NULL DEFAULT 20,
+                UNIQUE(user_id, name)
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS checkins (
+                id SERIAL PRIMARY KEY,
+                habit_id INTEGER NOT NULL REFERENCES habits(id) ON DELETE CASCADE,
+                check_date TEXT NOT NULL,
+                done INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(habit_id, check_date)
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+    else:
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT UNIQUE NOT NULL,
+                password_hash TEXT NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS habits (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                user_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                goal INTEGER NOT NULL DEFAULT 20,
+                UNIQUE(user_id, name),
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS checkins (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                habit_id INTEGER NOT NULL,
+                check_date TEXT NOT NULL,
+                done INTEGER NOT NULL DEFAULT 0,
+                UNIQUE(habit_id, check_date),
+                FOREIGN KEY (habit_id) REFERENCES habits (id) ON DELETE CASCADE
+            )
+        """)
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS sessions (
+                token TEXT PRIMARY KEY,
+                user_id INTEGER NOT NULL,
+                created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
+            )
+        """)
 
     conn.commit()
     conn.close()
@@ -80,33 +145,44 @@ def seed_default_habits(user_id: int):
         ("Plan Tomorrow", 26),
     ]
     conn = get_connection()
-    cur = conn.cursor()
+    cur = _cur(conn)
+    p = _ph()
     for name, goal in defaults:
-        cur.execute(
-            "INSERT OR IGNORE INTO habits (user_id, name, goal) VALUES (?, ?, ?)",
-            (user_id, name, goal),
-        )
+        if using_postgres():
+            cur.execute(
+                f"INSERT INTO habits (user_id, name, goal) VALUES ({p}, {p}, {p}) ON CONFLICT (user_id, name) DO NOTHING",
+                (user_id, name, goal),
+            )
+        else:
+            cur.execute(
+                f"INSERT OR IGNORE INTO habits (user_id, name, goal) VALUES ({p}, {p}, {p})",
+                (user_id, name, goal),
+            )
     conn.commit()
     conn.close()
 
 
 def get_habits(user_id: int):
     conn = get_connection()
-    rows = conn.execute(
-        "SELECT id, name, goal FROM habits WHERE user_id = ? ORDER BY id",
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(
+        f"SELECT id, name, goal FROM habits WHERE user_id = {p} ORDER BY id",
         (user_id,),
-    ).fetchall()
+    )
+    rows = cur.fetchall()
     conn.close()
     return [dict(r) for r in rows]
 
 
 def save_habit(user_id: int, name: str, goal: int):
     conn = get_connection()
-    cur = conn.cursor()
+    cur = _cur(conn)
+    p = _ph()
     cur.execute(
-        """
-        INSERT INTO habits (user_id, name, goal) VALUES (?, ?, ?)
-        ON CONFLICT(user_id, name) DO UPDATE SET goal = excluded.goal
+        f"""
+        INSERT INTO habits (user_id, name, goal) VALUES ({p}, {p}, {p})
+        ON CONFLICT(user_id, name) DO UPDATE SET goal = EXCLUDED.goal
         """,
         (user_id, name.strip(), int(goal)),
     )
@@ -116,8 +192,10 @@ def save_habit(user_id: int, name: str, goal: int):
 
 def delete_habit(habit_id: int):
     conn = get_connection()
-    conn.execute("DELETE FROM checkins WHERE habit_id = ?", (habit_id,))
-    conn.execute("DELETE FROM habits WHERE id = ?", (habit_id,))
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(f"DELETE FROM checkins WHERE habit_id = {p}", (habit_id,))
+    cur.execute(f"DELETE FROM habits WHERE id = {p}", (habit_id,))
     conn.commit()
     conn.close()
 
@@ -126,15 +204,18 @@ def get_month_checkins(user_id: int, year: int, month: int):
     """Returns a dict mapping (habit_id, day_int) -> True/False."""
     prefix = f"{year:04d}-{month:02d}-"
     conn = get_connection()
-    rows = conn.execute(
-        """
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(
+        f"""
         SELECT c.habit_id, c.check_date, c.done
         FROM checkins c
         JOIN habits h ON h.id = c.habit_id
-        WHERE h.user_id = ? AND c.check_date LIKE ?
+        WHERE h.user_id = {p} AND c.check_date LIKE {p}
         """,
         (user_id, f"{prefix}%"),
-    ).fetchall()
+    )
+    rows = cur.fetchall()
     conn.close()
     result = {}
     for r in rows:
@@ -146,10 +227,12 @@ def get_month_checkins(user_id: int, year: int, month: int):
 def set_checkin(habit_id: int, year: int, month: int, day: int, done: bool):
     date_str = f"{year:04d}-{month:02d}-{day:02d}"
     conn = get_connection()
-    conn.execute(
-        """
-        INSERT INTO checkins (habit_id, check_date, done) VALUES (?, ?, ?)
-        ON CONFLICT(habit_id, check_date) DO UPDATE SET done = excluded.done
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(
+        f"""
+        INSERT INTO checkins (habit_id, check_date, done) VALUES ({p}, {p}, {p})
+        ON CONFLICT(habit_id, check_date) DO UPDATE SET done = EXCLUDED.done
         """,
         (habit_id, date_str, 1 if done else 0),
     )
@@ -160,11 +243,13 @@ def set_checkin(habit_id: int, year: int, month: int, day: int, done: bool):
 def reset_month_checkins(user_id: int, year: int, month: int):
     prefix = f"{year:04d}-{month:02d}-"
     conn = get_connection()
-    conn.execute(
-        """
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(
+        f"""
         DELETE FROM checkins
-        WHERE check_date LIKE ?
-          AND habit_id IN (SELECT id FROM habits WHERE user_id = ?)
+        WHERE check_date LIKE {p}
+          AND habit_id IN (SELECT id FROM habits WHERE user_id = {p})
         """,
         (f"{prefix}%", user_id),
     )
@@ -208,17 +293,27 @@ def get_or_create_email_user(email: str) -> int:
     """Finds an existing user by email or auto-creates a new account with 10 starter habits."""
     email = email.strip().lower()
     conn = get_connection()
-    row = conn.execute("SELECT id FROM users WHERE username = ?", (email,)).fetchone()
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(f"SELECT id FROM users WHERE username = {p}", (email,))
+    row = cur.fetchone()
     if row:
         conn.close()
         return row["id"]
 
-    cur = conn.cursor()
-    cur.execute(
-        "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-        (email, "EMAIL_OTP_AUTH"),
-    )
-    user_id = cur.lastrowid
+    if using_postgres():
+        cur.execute(
+            f"INSERT INTO users (username, password_hash) VALUES ({p}, {p}) RETURNING id",
+            (email, "EMAIL_OTP_AUTH"),
+        )
+        user_id = cur.fetchone()["id"]
+    else:
+        cur.execute(
+            f"INSERT INTO users (username, password_hash) VALUES ({p}, {p})",
+            (email, "EMAIL_OTP_AUTH"),
+        )
+        user_id = cur.lastrowid
+
     conn.commit()
     conn.close()
     seed_default_habits(user_id)
@@ -226,13 +321,15 @@ def get_or_create_email_user(email: str) -> int:
 
 
 # ---------------------------------------------------------
-# Persistent Session Tokens (Keep Users Logged In on Refresh)
+# Persistent Session Tokens
 # ---------------------------------------------------------
 def create_session_token(user_id: int) -> str:
     token = secrets.token_urlsafe(32)
     conn = get_connection()
-    conn.execute(
-        "INSERT INTO sessions (token, user_id) VALUES (?, ?)",
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(
+        f"INSERT INTO sessions (token, user_id) VALUES ({p}, {p})",
         (token, user_id),
     )
     conn.commit()
@@ -242,22 +339,27 @@ def create_session_token(user_id: int) -> str:
 
 def get_user_by_token(token: str):
     conn = get_connection()
-    row = conn.execute(
-        """
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(
+        f"""
         SELECT u.id, u.username
         FROM sessions s
         JOIN users u ON u.id = s.user_id
-        WHERE s.token = ?
+        WHERE s.token = {p}
         """,
         (token,),
-    ).fetchone()
+    )
+    row = cur.fetchone()
     conn.close()
     return dict(row) if row else None
 
 
 def delete_session_token(token: str):
     conn = get_connection()
-    conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+    cur = _cur(conn)
+    p = _ph()
+    cur.execute(f"DELETE FROM sessions WHERE token = {p}", (token,))
     conn.commit()
     conn.close()
 
@@ -267,42 +369,3 @@ def delete_session_token(token: str):
 # ---------------------------------------------------------
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
-
-def create_user(username: str, password: str):
-    """Creates a new user and seeds 10 starter habits. Returns (user_id, error_msg)."""
-    username = username.strip().lower()
-    if len(username) < 3:
-        return None, "Username must be at least 3 characters."
-    if len(password) < 4:
-        return None, "Password must be at least 4 characters."
-
-    conn = get_connection()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-            (username, hash_password(password)),
-        )
-        user_id = cur.lastrowid
-        conn.commit()
-        conn.close()
-        seed_default_habits(user_id)
-        return user_id, None
-    except sqlite3.IntegrityError:
-        conn.close()
-        return None, "That username is already taken. Try another one."
-
-
-def verify_user(username: str, password: str):
-    """Returns user_id if credentials match, otherwise None."""
-    username = username.strip().lower()
-    conn = get_connection()
-    row = conn.execute(
-        "SELECT id, password_hash FROM users WHERE username = ?",
-        (username,),
-    ).fetchone()
-    conn.close()
-    if row and row["password_hash"] == hash_password(password):
-        return row["id"]
-    return None
