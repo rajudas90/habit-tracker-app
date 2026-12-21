@@ -6,6 +6,7 @@ import plotly.graph_objects as go
 import streamlit as st
 import extra_streamlit_components as stx
 import database as db
+from home import render_home_page
 
 # ---------------------------------------------------------
 # Page Config & Pastel Theme CSS (Matches Your Google Sheet)
@@ -116,13 +117,15 @@ st.markdown(
 db.init_db()
 
 # ---------------------------------------------------------
-# Passwordless Gmail Login + 6-Digit OTP + Persistent Cookie
+# Session State & Persistent Cookie Setup
 # ---------------------------------------------------------
 cookie_manager = stx.CookieManager(key="habit_cookies")
 
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.username = None
+if "show_login" not in st.session_state:
+    st.session_state["show_login"] = False
 if "pending_otp" not in st.session_state:
     st.session_state.pending_otp = None
     st.session_state.pending_email = None
@@ -137,14 +140,32 @@ if st.session_state.user_id is None and cookie_token:
     if saved_user:
         st.session_state.user_id = saved_user["id"]
         st.session_state.username = saved_user["username"]
+        st.session_state["show_login"] = False
         st.rerun()
     else:
         cookie_manager.delete("habit_auth_token")
 
-if st.session_state.user_id is None:
+# ---------------------------------------------------------
+# Route 1: Public Landing Page (Home)
+# ---------------------------------------------------------
+if st.session_state.user_id is None and not st.session_state["show_login"]:
+    render_home_page()
+    st.stop()
+
+# ---------------------------------------------------------
+# Route 2: Passwordless Gmail Login + 6-Digit OTP
+# ---------------------------------------------------------
+if st.session_state.user_id is None and st.session_state["show_login"]:
+    if st.button("← Back to Home", key="back_to_home"):
+        st.session_state["show_login"] = False
+        st.session_state.pending_otp = None
+        st.session_state.pending_email = None
+        st.session_state.demo_otp_notice = None
+        st.rerun()
+
     st.markdown(
         """
-        <div style="max-width:440px; margin:40px auto 12px auto; text-align:center;">
+        <div style="max-width:440px; margin:20px auto 12px auto; text-align:center;">
             <h1 style="margin-bottom:6px;">Habit Tracker</h1>
             <p style="color:#64748B;">Sign in with your Gmail / Email ID using a 6-digit one-time code.</p>
         </div>
@@ -225,6 +246,7 @@ if st.session_state.user_id is None:
                         cookie_manager.set("habit_auth_token", token, expires_at=expires_at)
                         st.session_state.user_id = uid
                         st.session_state.username = st.session_state.pending_email
+                        st.session_state["show_login"] = False
                         st.session_state.pending_otp = None
                         st.session_state.pending_email = None
                         st.session_state.demo_otp_notice = None
@@ -234,11 +256,12 @@ if st.session_state.user_id is None:
                         st.error("Incorrect OTP. Please try again.")
     st.stop()
 
+# ---------------------------------------------------------
+# Route 3: Logged-In Dashboard
+# ---------------------------------------------------------
 user_id = st.session_state.user_id
 
-# ---------------------------------------------------------
 # Sidebar: Add / Delete Habits & Reset Month (Keeps Main Canvas Clean!)
-# ---------------------------------------------------------
 with st.sidebar:
     st.write(f"Signed in as: **{st.session_state.username}**")
     if st.button("Log Out", use_container_width=True):
@@ -247,6 +270,7 @@ with st.sidebar:
             cookie_manager.delete("habit_auth_token")
         st.session_state.user_id = None
         st.session_state.username = None
+        st.session_state["show_login"] = False
         time.sleep(0.3)
         st.rerun()
     st.divider()
@@ -309,7 +333,7 @@ if reset_trigger:
     db.reset_month_checkins(user_id, selected_year, selected_month)
     st.rerun()
 
-# Load Habits & Check-ins from SQLite
+# Load Habits & Check-ins
 habits = db.get_habits(user_id)
 checkins = db.get_month_checkins(user_id, selected_year, selected_month)
 
@@ -393,7 +417,6 @@ with top_right:
 mid_left, mid_right = st.columns([4.55, 1.35])
 
 with mid_left:
-    # Build week groupings (Days 1-7 = W1, 8-14 = W2, 15-21 = W3, 22-28 = W4, 29-31 = W5)
     weeks = {}
     for d in range(1, days_in_month + 1):
         wk_num = min(5, ((d - 1) // 7) + 1)
@@ -505,7 +528,7 @@ with bot_left:
         key=f"editor_{selected_year}_{selected_month}",
     )
 
-    # Save edits directly to SQLite
+    # Save edits directly to database
     changed = False
     for i in range(len(df)):
         h_id = int(df.loc[i, "_habit_id"])
