@@ -1,5 +1,6 @@
 import calendar
 import datetime
+import time
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -109,74 +110,108 @@ st.markdown(
 )
 
 # ---------------------------------------------------------
-# Initialize DB & Temporary Demo User (Step 6 adds Login)
+# Initialize DB
 # ---------------------------------------------------------
 db.init_db()
 
-
 # ---------------------------------------------------------
-# Step 6: User Authentication (Login / Sign Up)
+# Passwordless Gmail Login + 6-Digit OTP
 # ---------------------------------------------------------
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
     st.session_state.username = None
+if "pending_otp" not in st.session_state:
+    st.session_state.pending_otp = None
+    st.session_state.pending_email = None
+    st.session_state.otp_time = 0
 
 if st.session_state.user_id is None:
     st.markdown(
         """
-        <div style="max-width:420px; margin:40px auto 10px auto; text-align:center;">
-            <h1 style="margin-bottom:4px;">Habit Tracker</h1>
-            <p style="color:#64748B;">Sign in or create a free account to save your habits privately.</p>
+        <div style="max-width:440px; margin:40px auto 12px auto; text-align:center;">
+            <h1 style="margin-bottom:6px;">Habit Tracker</h1>
+            <p style="color:#64748B;">Sign in with your Gmail / Email ID using a 6-digit one-time code.</p>
         </div>
         """,
         unsafe_allow_html=True,
     )
     _, col_auth, _ = st.columns([1, 1.3, 1])
     with col_auth:
-        tab_login, tab_signup, tab_forgot = st.tabs(["Log In", "Sign Up", "Forgot Password"])
-
-        with tab_login:
-            with st.form("login_form"):
-                l_user = st.text_input("Username")
-                l_pass = st.text_input("Password", type="password")
-                if st.form_submit_button("Log In", use_container_width=True):
-                    uid = db.verify_user(l_user, l_pass)
-                    if uid:
-                        st.session_state.user_id = uid
-                        st.session_state.username = l_user.strip().lower()
-                        st.rerun()
-                    else:
-                        st.error("Invalid username or password.")
-
-        with tab_signup:
-            with st.form("signup_form"):
-                s_user = st.text_input("Choose a Username")
-                s_pass = st.text_input("Choose a Password", type="password")
-                s_rec = st.text_input(
-                    "Recovery Code (secret word or PIN)",
-                    placeholder="Used if you forget your password",
+        if st.session_state.pending_otp is None:
+            with st.form("otp_request_form"):
+                email_input = st.text_input(
+                    "Email ID (Gmail)",
+                    placeholder="e.g., yourname@gmail.com",
                 )
-                if st.form_submit_button("Create Account", use_container_width=True):
-                    uid, err = db.create_user(s_user, s_pass, s_rec)
-                    if err:
-                        st.error(err)
+                if st.form_submit_button("Send OTP", use_container_width=True):
+                    cleaned = email_input.strip().lower()
+                    if not db.is_valid_email(cleaned):
+                        st.error("Please enter a valid email address (e.g., name@gmail.com).")
                     else:
-                        st.session_state.user_id = uid
-                        st.session_state.username = s_user.strip().lower()
-                        st.success("Account created! Logging you in...")
-                        st.rerun()
+                        otp = db.generate_otp()
+                        try:
+                            sender_email = st.secrets["EMAIL_SENDER"]
+                            app_password = st.secrets["EMAIL_APP_PASSWORD"]
+                            has_email_secrets = True
+                        except Exception:
+                            sender_email = None
+                            app_password = None
+                            has_email_secrets = False
 
-        with tab_forgot:
-            with st.form("forgot_form"):
-                f_user = st.text_input("Your Username")
-                f_rec = st.text_input("Your Recovery Code")
-                f_new_pass = st.text_input("New Password", type="password")
-                if st.form_submit_button("Reset Password", use_container_width=True):
-                    ok, msg = db.reset_password_with_recovery(f_user, f_rec, f_new_pass)
-                    if ok:
-                        st.success(msg)
+                        if has_email_secrets:
+                            sent, err_msg = db.send_otp_email(
+                                cleaned,
+                                otp,
+                                sender_email,
+                                app_password,
+                            )
+                            if sent:
+                                st.session_state.pending_otp = otp
+                                st.session_state.pending_email = cleaned
+                                st.session_state.otp_time = time.time()
+                                st.rerun()
+                            else:
+                                st.error(f"Could not send OTP email: {err_msg}")
+                        else:
+                            # Fallback when running locally without secrets.toml
+                            st.session_state.pending_otp = otp
+                            st.session_state.pending_email = cleaned
+                            st.session_state.otp_time = time.time()
+                            st.session_state.demo_otp_notice = otp
+                            st.rerun()
+        else:
+            st.info(f"Enter the 6-digit OTP sent to **{st.session_state.pending_email}**")
+            if st.session_state.get("demo_otp_notice"):
+                st.warning(f"Local Test Mode (no Gmail secret set yet) — OTP: **{st.session_state.demo_otp_notice}**")
+
+            with st.form("otp_verify_form"):
+                entered_otp = st.text_input("6-Digit OTP", max_chars=6, placeholder="123456")
+                c_ver, c_back = st.columns(2)
+                with c_ver:
+                    verify_clicked = st.form_submit_button("Verify & Log In", use_container_width=True)
+                with c_back:
+                    back_clicked = st.form_submit_button("Change Email", use_container_width=True)
+
+                if back_clicked:
+                    st.session_state.pending_otp = None
+                    st.session_state.pending_email = None
+                    st.session_state.demo_otp_notice = None
+                    st.rerun()
+
+                if verify_clicked:
+                    if time.time() - st.session_state.otp_time > 600:
+                        st.error("OTP expired (10-minute limit). Please click Change Email and request a new code.")
+                        st.session_state.pending_otp = None
+                    elif entered_otp.strip() == st.session_state.pending_otp:
+                        uid = db.get_or_create_email_user(st.session_state.pending_email)
+                        st.session_state.user_id = uid
+                        st.session_state.username = st.session_state.pending_email
+                        st.session_state.pending_otp = None
+                        st.session_state.pending_email = None
+                        st.session_state.demo_otp_notice = None
+                        st.rerun()
                     else:
-                        st.error(msg)
+                        st.error("Incorrect OTP. Please try again.")
     st.stop()
 
 user_id = st.session_state.user_id
@@ -340,7 +375,6 @@ with mid_left:
         wk_num = min(5, ((d - 1) // 7) + 1)
         weeks.setdefault(wk_num, []).append(d)
 
-    # Build HTML header & weekly bar chart matrix mirroring your sheet
     wk_hdr_cells = ""
     day_hdr_cells = ""
     bar_cells = ""

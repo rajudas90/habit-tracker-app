@@ -1,49 +1,10 @@
-import sqlite3
-from pathlib import Path
 import hashlib
-
-
-def hash_password(password: str) -> str:
-    return hashlib.sha256(password.encode("utf-8")).hexdigest()
-
-
-def create_user(username: str, password: str):
-    """Creates a new user and seeds 10 starter habits. Returns (user_id, error_msg)."""
-    username = username.strip().lower()
-    if len(username) < 3:
-        return None, "Username must be at least 3 characters."
-    if len(password) < 4:
-        return None, "Password must be at least 4 characters."
-
-    conn = get_connection()
-    try:
-        cur = conn.cursor()
-        cur.execute(
-            "INSERT INTO users (username, password_hash) VALUES (?, ?)",
-            (username, hash_password(password)),
-        )
-        user_id = cur.lastrowid
-        conn.commit()
-        conn.close()
-        seed_default_habits(user_id)
-        return user_id, None
-    except sqlite3.IntegrityError:
-        conn.close()
-        return None, "That username is already taken. Try another one."
-
-
-def verify_user(username: str, password: str):
-    """Returns user_id if credentials match, otherwise None."""
-    username = username.strip().lower()
-    conn = get_connection()
-    row = conn.execute(
-        "SELECT id, password_hash FROM users WHERE username = ?",
-        (username,),
-    ).fetchone()
-    conn.close()
-    if row and row["password_hash"] == hash_password(password):
-        return row["id"]
-    return None
+import random
+import re
+import smtplib
+import sqlite3
+from email.message import EmailMessage
+from pathlib import Path
 
 DB_PATH = Path(__file__).parent / "habits.db"
 
@@ -197,28 +158,66 @@ def reset_month_checkins(user_id: int, year: int, month: int):
         """,
         (f"{prefix}%", user_id),
     )
-
     conn.commit()
     conn.close()
 
-def reset_month_checkins(user_id: int, year: int, month: int):
-    prefix = f"{year:04d}-{month:02d}-"
-    conn = get_connection()
-    conn.execute(
-        """
-        DELETE FROM checkins
-        WHERE check_date LIKE ?
-          AND habit_id IN (SELECT id FROM habits WHERE user_id = ?)
-        """,
-        (f"{prefix}%", user_id),
+
+# ---------------------------------------------------------
+# Passwordless Gmail OTP Authentication
+# ---------------------------------------------------------
+def is_valid_email(text: str) -> bool:
+    return bool(re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", text.strip()))
+
+
+def generate_otp() -> str:
+    return f"{random.randint(100000, 999999)}"
+
+
+def send_otp_email(to_email: str, otp_code: str, sender_email: str, app_password: str) -> tuple[bool, str]:
+    """Sends a 6-digit OTP via Gmail SMTP using a Google App Password."""
+    msg = EmailMessage()
+    msg["Subject"] = f"Your Habit Tracker Login Code: {otp_code}"
+    msg["From"] = sender_email
+    msg["To"] = to_email
+    msg.set_content(
+        f"Hello,\n\n"
+        f"Your 6-digit one-time login code for Habit Tracker is: {otp_code}\n\n"
+        f"This code expires in 10 minutes.\n"
+        f"If you did not request this code, you can safely ignore this email."
     )
+    try:
+        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as smtp:
+            smtp.login(sender_email, app_password)
+            smtp.send_message(msg)
+        return True, ""
+    except Exception as e:
+        return False, str(e)
+
+
+def get_or_create_email_user(email: str) -> int:
+    """Finds an existing user by email or auto-creates a new account with 10 starter habits."""
+    email = email.strip().lower()
+    conn = get_connection()
+    row = conn.execute("SELECT id FROM users WHERE username = ?", (email,)).fetchone()
+    if row:
+        conn.close()
+        return row["id"]
+
+    cur = conn.cursor()
+    cur.execute(
+        "INSERT INTO users (username, password_hash) VALUES (?, ?)",
+        (email, "EMAIL_OTP_AUTH"),
+    )
+    user_id = cur.lastrowid
     conn.commit()
     conn.close()
+    seed_default_habits(user_id)
+    return user_id
 
 
-import hashlib
-
-
+# ---------------------------------------------------------
+# Legacy Password Helpers (kept only if needed later)
+# ---------------------------------------------------------
 def hash_password(password: str) -> str:
     return hashlib.sha256(password.encode("utf-8")).hexdigest()
 
