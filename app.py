@@ -115,7 +115,7 @@ st.markdown(
 db.init_db()
 
 # ---------------------------------------------------------
-# Passwordless Gmail Login + 6-Digit OTP
+# Passwordless Gmail Login + 6-Digit OTP + Persistent Session
 # ---------------------------------------------------------
 if "user_id" not in st.session_state:
     st.session_state.user_id = None
@@ -124,6 +124,14 @@ if "pending_otp" not in st.session_state:
     st.session_state.pending_otp = None
     st.session_state.pending_email = None
     st.session_state.otp_time = 0
+
+if st.session_state.user_id is None and "token" in st.query_params:
+    saved_user = db.get_user_by_token(st.query_params["token"])
+    if saved_user:
+        st.session_state.user_id = saved_user["id"]
+        st.session_state.username = saved_user["username"]
+    else:
+        st.query_params.clear()
 
 if st.session_state.user_id is None:
     st.markdown(
@@ -204,6 +212,8 @@ if st.session_state.user_id is None:
                         st.session_state.pending_otp = None
                     elif entered_otp.strip() == st.session_state.pending_otp:
                         uid = db.get_or_create_email_user(st.session_state.pending_email)
+                        token = db.create_session_token(uid)
+                        st.query_params["token"] = token
                         st.session_state.user_id = uid
                         st.session_state.username = st.session_state.pending_email
                         st.session_state.pending_otp = None
@@ -222,6 +232,9 @@ user_id = st.session_state.user_id
 with st.sidebar:
     st.write(f"Signed in as: **{st.session_state.username}**")
     if st.button("Log Out", use_container_width=True):
+        if "token" in st.query_params:
+            db.delete_session_token(st.query_params["token"])
+            st.query_params.clear()
         st.session_state.user_id = None
         st.session_state.username = None
         st.rerun()

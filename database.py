@@ -1,6 +1,7 @@
 import hashlib
 import random
 import re
+import secrets
 import smtplib
 import sqlite3
 from email.message import EmailMessage
@@ -48,6 +49,15 @@ def init_db():
             done INTEGER NOT NULL DEFAULT 0,
             UNIQUE(habit_id, check_date),
             FOREIGN KEY (habit_id) REFERENCES habits (id) ON DELETE CASCADE
+        )
+    """)
+
+    cur.execute("""
+        CREATE TABLE IF NOT EXISTS sessions (
+            token TEXT PRIMARY KEY,
+            user_id INTEGER NOT NULL,
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+            FOREIGN KEY (user_id) REFERENCES users (id) ON DELETE CASCADE
         )
     """)
 
@@ -213,6 +223,43 @@ def get_or_create_email_user(email: str) -> int:
     conn.close()
     seed_default_habits(user_id)
     return user_id
+
+
+# ---------------------------------------------------------
+# Persistent Session Tokens (Keep Users Logged In on Refresh)
+# ---------------------------------------------------------
+def create_session_token(user_id: int) -> str:
+    token = secrets.token_urlsafe(32)
+    conn = get_connection()
+    conn.execute(
+        "INSERT INTO sessions (token, user_id) VALUES (?, ?)",
+        (token, user_id),
+    )
+    conn.commit()
+    conn.close()
+    return token
+
+
+def get_user_by_token(token: str):
+    conn = get_connection()
+    row = conn.execute(
+        """
+        SELECT u.id, u.username
+        FROM sessions s
+        JOIN users u ON u.id = s.user_id
+        WHERE s.token = ?
+        """,
+        (token,),
+    ).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def delete_session_token(token: str):
+    conn = get_connection()
+    conn.execute("DELETE FROM sessions WHERE token = ?", (token,))
+    conn.commit()
+    conn.close()
 
 
 # ---------------------------------------------------------
