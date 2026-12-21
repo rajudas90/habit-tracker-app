@@ -128,13 +128,16 @@ if "pending_otp" not in st.session_state:
     st.session_state.pending_email = None
     st.session_state.otp_time = 0
 
-# Auto-login from browser cookie if present
-cookie_token = cookie_manager.get(cookie="habit_auth_token")
+# Give CookieManager one quick render cycle to read cookies from the browser
+cookies = cookie_manager.get_all()
+cookie_token = cookies.get("habit_auth_token") if cookies else None
+
 if st.session_state.user_id is None and cookie_token:
     saved_user = db.get_user_by_token(cookie_token)
     if saved_user:
         st.session_state.user_id = saved_user["id"]
         st.session_state.username = saved_user["username"]
+        st.rerun()
     else:
         cookie_manager.delete("habit_auth_token")
 
@@ -225,7 +228,7 @@ if st.session_state.user_id is None:
                         st.session_state.pending_otp = None
                         st.session_state.pending_email = None
                         st.session_state.demo_otp_notice = None
-                        time.sleep(0.5)
+                        time.sleep(1.0)
                         st.rerun()
                     else:
                         st.error("Incorrect OTP. Please try again.")
